@@ -341,6 +341,12 @@ cada login revoga as anteriores. A sessão derrubada recebe 401 com
 encontrados". Quem só olha o status (refresh em 401) não muda. Não substitua o
 `CustomAuthenticationEntryPoint` sem preservar esse corpo.
 
+**Respostas da 4.x que o cliente vê.** Negação de `@HasPermission` responde **403** com `code`
+`ACCESS_DENIED` (até a 3.5.0 era 500); troca de senha recusada (`PATCH /api/v1/user`) responde 400 com a
+mensagem; o login aceita `tenantId` no corpo. Token de API é revogado pelo id
+(`POST /api/v1/apiToken/{id}/revoke`, 204/404, desde a 4.1.1): o valor fica só como hash e a listagem
+devolve `token` nulo, então revogar pelo valor (`/revoke?token=`) não acha nada.
+
 ---
 
 ## Primeiro administrador
