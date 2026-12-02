@@ -214,7 +214,7 @@ archbase:
     # hardening.validation: fail, public-paths.registration: false ...
 ```
 
-O bloco `archbase.security` completo (política de senha com `min-length: 12`, `admin-endpoints.policy: permit`,
+O bloco `archbase.security` completo (política de senha com `min-length: 12`, `admin-endpoints.policy: admin-only`,
 CORS etc.) está comentado no próprio `application.yml` — leia lá antes de afrouxar qualquer flag.
 
 Perfis: `dev` (padrão; Flyway ligado, `ddl-auto: update`), `h2` (banco em memória, escolha consciente),
