@@ -241,7 +241,7 @@ archbase:
       enabled: true
       allow-unverifiable-principal: false
     admin-endpoints:
-      policy: permit                    # de propósito, por causa do archbase-react (ver comentário no yml)
+      policy: admin-only                # exige archbase-react 4.9+ no front (ver comentário no yml)
     api-token:
       hash-enabled: true
       purge-plaintext: false            # irreversível; ligar só depois
@@ -267,10 +267,13 @@ Cuidados:
 - **CORS tem uma fonte só**: `archbase.security.cors`. Não crie um `CorsFilter` na aplicação — ele
   competiria com o do framework. (O boilerplate já removeu o bloco `application.security.*`, que
   ninguém lia.)
-- **`admin-endpoints.policy: permit`** significa que qualquer autenticado alcança endpoints
-  administrativos do framework, incluindo `POST /api/v1/user`. O valor seguro é `admin-only`, mas ele
-  derruba o auto-registro de recursos do `archbase-react` (`POST /api/v1/resource/register`) para
-  não-administradores. Se o projeto não usa archbase-react, troque para `admin-only`.
+- **`admin-endpoints.policy: admin-only`**: só administrador alcança os endpoints administrativos do
+  framework (`POST /api/v1/user`, tokens de API, catálogo de recursos). Usuário comum continua lendo as
+  próprias permissões (`/resource/my-permissions`, `/resource/permissions/{recurso}`), o próprio usuário
+  (`GET /user/{id}`) e trocando a própria senha (`PATCH /user`), que são autoatendimento. Exige
+  archbase-react 4.9+ no front: antes disso o `POST /api/v1/resource/register` era chamado por qualquer
+  usuário ao abrir cada tela, e `admin-only` dava 403 para não-administradores — com front antigo, use
+  `permit` até atualizar.
 - **`strict-token-use: true`** só é seguro num projeto novo; em projeto com tokens já emitidos, ligar
   depois que o maior `refresh-expiration` passar.
 - A política de senha (`password.*`) tem defaults do framework todos desligados; o teste

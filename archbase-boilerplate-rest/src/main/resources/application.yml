@@ -208,21 +208,20 @@ archbase:
       enabled: true
       allow-unverifiable-principal: false
 
-    # POLÍTICA DE ADMIN-ENDPOINTS: fica em 'permit' DE PROPÓSITO, e não por esquecimento.
+    # POLÍTICA DE ADMIN-ENDPOINTS: 'admin-only' — só administrador alcança os endpoints administrativos de
+    # segurança (criar usuário, conceder permissão, tokens de API, catálogo de recursos).
     #
-    # 'admin-only' é o valor seguro, mas hoje ele é incompatível com o archbase-react: o
-    # ArchbaseSecurityManager registra os recursos declarados em cada view chamando
-    # POST /api/v1/resource/register ao ABRIR CADA TELA, com o usuário que estiver logado. Esse
-    # endpoint é administrativo pela marcação do framework, então 'admin-only' devolve 403 em toda
-    # tela para todo não-administrador. Foi ligado em produção no gestor-rq em 09/08/2026 e teve de
-    # ser revertido no mesmo dia.
+    # Até o archbase-react 4.8, o ArchbaseSecurityManager chamava POST /api/v1/resource/register (administrativo)
+    # ao abrir cada tela, com qualquer usuário: 'admin-only' dava 403 em toda tela para não-administrador (gestor-rq,
+    # 09/08/2026). Desde a 4.9 só o administrador registra; os demais leem /resource/permissions/{recurso} e
+    # /resource/my-permissions, que são autoatendimento, como GET /user/{próprio id} e PATCH /user (troca da própria
+    # senha). Conferido com o archbase-react 4.18 e o framework 4.1.1: usuário comum lê as próprias permissões e os
+    # próprios dados, e recebe 403 em /user/findAll, /apiToken e /resource/register.
     #
-    # Enquanto o auto-registro não tiver política própria — é declaração de catálogo, não concessão
-    # de permissão —, isto permanece 'permit'. A consequência a conhecer: qualquer usuário
-    # autenticado alcança os endpoints administrativos, incluindo POST /api/v1/user. Se o seu
-    # projeto NÃO usa archbase-react, mude para 'admin-only'.
+    # Front com archbase-react anterior à 4.9: use 'permit' até atualizar — e saiba que, com 'permit', qualquer
+    # autenticado alcança os endpoints administrativos, inclusive POST /api/v1/user.
     admin-endpoints:
-      policy: permit
+      policy: admin-only
 
     api-token:
       # Tokens de API são gravados como hash.

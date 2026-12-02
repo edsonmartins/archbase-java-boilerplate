@@ -4,10 +4,12 @@ import br.com.archbase.boilerplate.core.domain.exception.BusinessValidationExcep
 import br.com.archbase.boilerplate.core.domain.exception.DuplicateEntityException;
 import br.com.archbase.boilerplate.core.domain.exception.EntityNotFoundException;
 import br.com.archbase.boilerplate.core.domain.exception.BoilerplateException;
+import br.com.archbase.validation.exception.ArchbaseValidationException;
 import jakarta.persistence.EntityExistsException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.context.request.ServletWebRequest;
@@ -218,8 +221,28 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         return buildResponseEntity(apiError);
     }
 
+    /**
+     * Recusa de regra do archbase (ex.: senha fora da política ao criar ou alterar usuário). Sem este handler caía no
+     * genérico abaixo e respondia 500.
+     */
+    @ExceptionHandler(ArchbaseValidationException.class)
+    protected ResponseEntity<Object> handleArchbaseValidation(ArchbaseValidationException ex) {
+        ApiError apiError = new ApiError(HttpStatus.BAD_REQUEST);
+        apiError.setMessage(ex.getMessage());
+        return buildResponseEntity(apiError);
+    }
+
     @ExceptionHandler(Exception.class)
     protected ResponseEntity<Object> handleAllExceptions(Exception ex, WebRequest request) {
+        // Este advice tem HIGHEST_PRECEDENCE: fica à frente do archbase-error-handling. Exceção que declara o próprio
+        // status (@ResponseStatus, como a ArchbasePasswordChangeRejectedException da troca de senha recusada) responde
+        // esse status, como responderia sem este advice; antes saía 500.
+        ResponseStatus declarado = AnnotatedElementUtils.findMergedAnnotation(ex.getClass(), ResponseStatus.class);
+        if (declarado != null && declarado.code() != HttpStatus.INTERNAL_SERVER_ERROR) {
+            ApiError apiError = new ApiError(declarado.code());
+            apiError.setMessage(declarado.reason().isEmpty() ? ex.getMessage() : declarado.reason());
+            return buildResponseEntity(apiError);
+        }
         log.error("Erro não tratado", ex);
         ApiError apiError = new ApiError(HttpStatus.INTERNAL_SERVER_ERROR);
         apiError.setMessage("Ocorreu um erro interno no servidor");
